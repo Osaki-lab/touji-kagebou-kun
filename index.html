@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冬至のかげぼうしくん</title>
+<meta name="description" content="日付と場所を変えると、太陽の高さと影の長さが変わる。冬至に向けて、影でくらべる理科アプリ。">
+<style>
+:root{--bg:#eef3fb;--ink:#1f2a44;--sky:#bfe0ff;--sun:#ffb020;--card:#fff;--blue:#3a6fd8;--soft:#6b7896}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:14px}
+h1{text-align:center;margin:6px 0 0;font-size:1.7rem}
+.sub{text-align:center;margin:0 0 8px;font-size:.95rem;color:var(--soft)}
+.banner{text-align:center;background:#1f2a44;color:#fff;border-radius:999px;padding:6px 14px;margin:0 auto 12px;width:fit-content;font-weight:bold}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;margin:12px 0;box-shadow:0 2px 0 #d5deee}
+.card h2{margin:0 0 8px;font-size:1.1rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{font-size:.9rem;font-weight:bold}
+select,input[type=date],input[type=number]{font:inherit;padding:5px 8px;border:2px solid #c6d1e6;border-radius:10px;background:#fff}
+input[type=number]{width:80px}
+button{font:inherit;cursor:pointer}
+.pill{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:4px 12px}
+.pill.on{background:var(--ink);color:#fff}
+.go{background:var(--blue);color:#fff;border:0;border-radius:999px;padding:8px 18px;font-weight:bold;box-shadow:0 3px 0 #2a5bb0}
+input[type=range]{width:100%;accent-color:var(--sun)}
+.time{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:bold;white-space:nowrap}.time .pill{font-size:.8rem;padding:3px 10px}
+.time .big{font-size:1.5rem}
+svg{width:100%;height:auto;display:block}#scene{max-width:560px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}
+.stat{background:#f4f7fd;border-radius:12px;padding:6px 10px}
+.stat b{display:block;font-size:.8rem;color:var(--soft)}
+.stat span{font-size:1.25rem;font-weight:bold}
+.say{background:#fff3c4;border-radius:12px;padding:8px 12px;font-weight:bold;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:5px 4px;border-bottom:1px solid #e3e9f4;text-align:center;white-space:nowrap}
+th{font-size:.8rem;color:var(--soft)}
+td:first-child,th:first-child{text-align:left;white-space:normal}
+tr.me td{background:#fff3c4;font-weight:bold}
+.vars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.v{border-radius:12px;padding:8px;font-size:.9rem}
+.v b{display:block;font-size:.85rem}
+.v1{background:#ffe3e3}.v2{background:#e3f3e3}.v3{background:#e3ecff}
+ul{margin:6px 0;padding-left:1.2em}
+.mini{font-size:.85rem;color:var(--soft)}
+.legend{display:flex;gap:14px;font-size:.85rem;flex-wrap:wrap}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}
+footer{text-align:center;font-size:.85rem;color:var(--soft);margin:18px 0 8px}
+@media(max-width:520px){.vars{grid-template-columns:1fr}h1{font-size:1.45rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>☀️ 冬至のかげぼうしくん</h1>
+<p class="sub">日付・場所・時刻を変えると、影がのびたりちぢんだり。</p>
+<div class="banner" id="banner"></div>
+
+<section class="card">
+  <h2>① どこで？ いつ？</h2>
+  <div class="row">
+    <label for="place">場所</label>
+    <select id="place"></select>
+    <button class="pill" id="here">📍 いまの場所</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label for="date">日付</label>
+    <input type="date" id="date">
+    <button class="pill" data-md="03-20">春分</button>
+    <button class="pill" data-md="06-21">夏至</button>
+    <button class="pill" data-md="09-23">秋分</button>
+    <button class="pill" data-md="12-22">冬至</button>
+    <button class="pill" id="today">今日</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label for="h">棒（または身長）</label>
+    <input type="number" id="h" value="100" min="10" max="300"> cm
+  </div>
+</section>
+
+<section class="card">
+  <h2>② 影を見てみよう</h2>
+  <div class="time"><span>時刻</span><span class="big" id="tlabel">12:00</span><button class="pill" id="noon">南中（影がいちばん短い）</button></div>
+  <input type="range" id="t" min="0" max="1435" step="5" value="720" aria-label="時刻">
+  <svg id="scene" viewBox="0 0 360 210" role="img" aria-label="太陽と影のようす"></svg>
+  <div class="row" style="align-items:flex-start">
+    <svg id="compass" viewBox="0 0 120 120" style="width:120px" role="img" aria-label="影の向き"></svg>
+    <div class="stats" style="flex:1">
+      <div class="stat"><b>太陽の高さ</b><span id="sAlt">-</span></div>
+      <div class="stat"><b>影の長さ</b><span id="sLen">-</span></div>
+      <div class="stat"><b>影の向き</b><span id="sDir">-</span></div>
+      <div class="stat"><b>昼の長さ</b><span id="sDay">-</span></div>
+    </div>
+  </div>
+  <div class="say" id="say"></div>
+  <div class="row" style="margin-top:8px"><button class="go" id="add">📝 記録に追加</button><span class="mini">場所や日付を変えて、何回か記録してくらべよう</span></div>
+</section>
+
+<section class="card">
+  <h2>③ 同じ日に、場所でくらべる</h2>
+  <p class="mini" id="cmpNote"></p>
+  <div style="overflow-x:auto"><table id="cmp"></table></div>
+</section>
+
+<section class="card">
+  <h2>④ 1年の「昼の長さ」グラフ</h2>
+  <div class="row"><label for="place2">くらべる場所</label><select id="place2"></select></div>
+  <svg id="year" viewBox="0 0 360 200" role="img" aria-label="1年の昼の長さ"></svg>
+  <div class="legend"><span><i style="background:#ff8a00"></i><span id="lg1"></span></span><span><i style="background:#3a6fd8"></i><span id="lg2"></span></span><span>｜は選んだ日</span></div>
+</section>
+
+<section class="card">
+  <h2>⑤ 理科のポイント</h2>
+  <div class="vars">
+    <div class="v v1"><b>🔴 変える</b>日付・場所・時刻（どれか1つだけ）</div>
+    <div class="v v2"><b>🟢 同じにする</b>棒の長さ・地面が平ら・まっすぐ立てる</div>
+    <div class="v v3"><b>🔵 測る</b>影の長さ・影の向き</div>
+  </div>
+  <p style="margin:10px 0 2px;font-weight:bold">予想してから動かそう</p>
+  <ul>
+    <li>冬至の南中で、上越の影は瀬戸より長い？ 短い？</li>
+    <li>夏至と冬至で、正午の影は何倍ちがう？</li>
+    <li>チカラン（赤道の近く）では、影はどっち向き？ 6月と12月でくらべよう</li>
+  </ul>
+  <p class="mini">本物の影を測るなら：晴れた日の同じ時刻に、地面に1mの棒を立てて影の先に印をつける。アプリの数字と近いか、ずれるならなぜかを考えよう。</p>
+</section>
+
+<section class="card">
+  <h2>⑥ 記録</h2>
+  <div style="overflow-x:auto"><table id="log"></table></div>
+  <div class="row" style="margin-top:8px">
+    <button class="go" id="copy">📋 表をコピー</button>
+    <button class="pill" id="clear">記録を消す</button>
+    <span class="mini" id="msg"></span>
+  </div>
+  <p class="mini">記録はこの端末のブラウザの中だけに残ります。スプレッドシートにそのまま貼れます。</p>
+</section>
+
+<footer>計算は気象の本などで使われる近似式（数分・0.1°ほどの誤差あり）<br>© 2026 理科室にいるけど</footer>
+</main>
+
+<script>
+const PLACES=[
+  {n:"瀬戸（愛知）",lat:35.23,lon:137.10,tz:9},
+  {n:"上越（新潟）",lat:37.15,lon:138.24,tz:9},
+  {n:"札幌",lat:43.06,lon:141.35,tz:9},
+  {n:"那覇",lat:26.21,lon:127.68,tz:9},
+  {n:"シンガポール",lat:1.35,lon:103.82,tz:8},
+  {n:"チカラン（インドネシア）",lat:-6.31,lon:107.15,tz:7},
+];
+const $=id=>document.getElementById(id);
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+const pad=n=>String(n).padStart(2,"0");
+const hm=m=>{m=Math.round(m);m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+":"+pad(m%60)};
+const dur=m=>{m=Math.round(m);return Math.floor(m/60)+"時間"+pad(m%60)+"分"};
+let here=null;
+
+function doy(y,m,d){return Math.round((Date.UTC(y,m-1,d)-Date.UTC(y,0,1))/864e5)+1}
+function base(y,m,d,minute){
+  const leap=(y%4===0&&y%100!==0)||y%400===0;
+  const g=2*Math.PI/(leap?366:365)*(doy(y,m,d)-1+(minute/60-12)/24);
+  const eqt=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+  const dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
+  return{eqt,dec};
+}
+function sunAt(p,y,m,d,minute){
+  const{eqt,dec}=base(y,m,d,minute);
+  const H=rad((minute+eqt+4*p.lon-60*p.tz)/4-180), la=rad(p.lat);
+  const cz=Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(H);
+  const alt=90-deg(Math.acos(Math.max(-1,Math.min(1,cz))));
+  const az=(deg(Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(la)-Math.tan(dec)*Math.cos(la)))+180+360)%360;
+  return{alt,az};
+}
+function day(p,y,m,d){
+  const{eqt,dec}=base(y,m,d,720), la=rad(p.lat);
+  const noon=720-4*p.lon-eqt+60*p.tz;
+  const c=(Math.cos(rad(90.833))-Math.sin(la)*Math.sin(dec))/(Math.cos(la)*Math.cos(dec));
+  const noonAlt=sunAt(p,y,m,d,noon).alt;
+  if(c>1)return{noon,rise:null,set:null,len:0,noonAlt};
+  if(c<-1)return{noon,rise:null,set:null,len:1440,noonAlt};
+  const H0=deg(Math.acos(c));
+  return{noon,rise:noon-4*H0,set:noon+4*H0,len:8*H0,noonAlt};
+}
+const DIRS=["北","北北東","北東","東北東","東","東南東","南東","南南東","南","南南西","南西","西南西","西","西北西","北西","北北西"];
+const dirName=a=>DIRS[Math.round(((a%360)+360)%360/22.5)%16];
+const lenTxt=(h,alt)=>{if(alt<=0)return"なし（夜）";const L=h/Math.tan(rad(alt));return L>=1000?(L/100).toFixed(0)+" m":(L>=100?(L/100).toFixed(2)+" m":L.toFixed(0)+" cm")};
+
+function place(){const v=$("place").value;return v==="here"?here:PLACES[+v]}
+function ymd(){const[y,m,d]=$("date").value.split("-").map(Number);return[y,m,d]}
+
+function init(){
+  PLACES.forEach((p,i)=>{$("place").add(new Option(p.n,i));$("place2").add(new Option(p.n,i))});
+  $("place2").value=5;
+  const now=new Date();
+  $("date").value=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+  $("t").value=Math.round((now.getHours()*60+now.getMinutes())/5)*5;
+  const y=now.getFullYear(),touji=new Date(y,11,22),left=Math.ceil((touji-new Date(y,now.getMonth(),now.getDate()))/864e5);
+  $("banner").textContent=left>0?`冬至（12/22ごろ）まで あと ${left} 日`:left===0?"今日は冬至！ 影がいちばん長い季節":"冬至を過ぎて、昼が少しずつ長くなっています";
+  document.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{$("date").value=$("date").value.slice(0,4)+"-"+b.dataset.md;toNoon();draw()});
+  $("today").onclick=()=>{const n=new Date();$("date").value=n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate());draw()};
+  $("noon").onclick=()=>{toNoon();draw()};
+  ["place","place2","date","h","t"].forEach(id=>$(id).oninput=draw);
+  $("here").onclick=()=>{
+    if(!navigator.geolocation){alert("この端末では場所を取れません");return}
+    navigator.geolocation.getCurrentPosition(pos=>{
+      here={n:"いまの場所",lat:+pos.coords.latitude.toFixed(2),lon:+pos.coords.longitude.toFixed(2),tz:-new Date().getTimezoneOffset()/60};
+      if(![...$("place").options].some(o=>o.value==="here"))$("place").add(new Option("いまの場所","here"),0);
+      $("place").value="here";draw();
+    },()=>alert("場所を取れませんでした（設定で許可が必要です）"));
+  };
+  $("add").onclick=addLog;$("copy").onclick=copyLog;
+  $("clear").onclick=()=>{if(confirm("記録をすべて消しますか？")){localStorage.removeItem("kagebou");renderLog()}};
+  draw();renderLog();
+}
+function toNoon(){const[y,m,d]=ymd();$("t").value=Math.round(day(place(),y,m,d).noon/5)*5}
+
+function draw(){
+  const p=place(),[y,m,d]=ymd(),tm=+$("t").value,h=Math.max(1,+$("h").value||100);
+  if(!y)return;
+  const s=sunAt(p,y,m,d,tm),D=day(p,y,m,d);
+  $("tlabel").textContent=hm(tm);
+  $("sAlt").textContent=s.alt>0?s.alt.toFixed(1)+"°":"しずんでいる";
+  $("sLen").textContent=lenTxt(h,s.alt);
+  $("sDir").textContent=s.alt>0?dirName(s.az+180):"-";
+  $("sDay").textContent=D.rise===null?(D.len?"白夜":"極夜"):dur(D.len);
+  scene(s,h);compass(s);
+  let msg;
+  if(s.alt<=0)msg="🌙 太陽がしずんでいるので、かげぼうしくんはお休み中。";
+  else{
+    const r=1/Math.tan(rad(s.alt));
+    msg=`かげぼうしくん：「ぼくは棒の ${r.toFixed(2)} 倍の長さだよ。`+(r>2?"冬の朝夕はのびのび〜」":r<0.5?"太陽が高くて、ちぢこまってる！」":"」");
+    msg+=` 南中は ${hm(D.noon)}、太陽の高さ ${D.noonAlt.toFixed(1)}°。`;
+  }
+  $("say").textContent=msg;
+  table(y,m,d,h);year(y,m,d);
+}
+function scene(s,h){
+  const night=s.alt<=0,G=175,X=110,H=60;
+  let o=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${night?"#18213d":"#8fc8ff"}"/><stop offset="1" stop-color="${night?"#2e3a63":"#dff0ff"}"/></linearGradient></defs>`;
+  o+=`<rect width="360" height="${G}" fill="url(#sk)"/><rect y="${G}" width="360" height="35" fill="${night?"#3b4a3a":"#cfe8c2"}"/>`;
+  if(night){o+=`<circle cx="290" cy="45" r="14" fill="#fff6c9"/><circle cx="297" cy="40" r="12" fill="#18213d"/>`;}
+  else{
+    const a=rad(Math.min(s.alt,89)),R=95,cx=X,sx=Math.max(16,cx-R*Math.cos(a)),sy=G-R*Math.sin(a);
+    o+=`<path d="M ${X-R} ${G} A ${R} ${R} 0 0 1 ${X} ${G-R}" fill="none" stroke="#fff" stroke-dasharray="3 5"/>`;
+    o+=`<line x1="${sx}" y1="${sy}" x2="${X}" y2="${G-H}" stroke="#ffcf5a" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    o+=`<circle cx="${sx}" cy="${sy}" r="15" fill="var(--sun)"/><text x="${sx}" y="${sy+5}" font-size="14" text-anchor="middle">☀</text>`;
+    const L=H/Math.tan(a),Lp=Math.min(L,355-X),long=L>355-X;
+    o+=`<path d="M ${X} ${G} L ${X+Lp} ${G-6} Q ${X+Lp+10} ${G} ${X+Lp} ${G+6} Z" fill="#1f2a44" opacity=".85"/>`;
+    o+=`<circle cx="${X+Lp-6}" cy="${G-1}" r="2.2" fill="#fff"/>`;
+    o+=`<circle cx="${X+Lp-12}" cy="${G-1}" r="2.2" fill="#fff"/>`;
+    if(long)o+=`<text x="350" y="${G+24}" font-size="11" text-anchor="end" fill="#1f2a44">→ もっと長い</text>`;
+    o+=`<text x="${X+Math.min(Lp,200)/2+4}" y="${G+24}" font-size="11" fill="#1f2a44">影 ${lenTxt(h,s.alt)}</text>`;
+    o+=`<text x="${X-26}" y="${G-6}" font-size="11" fill="#1f2a44">${s.alt.toFixed(0)}°</text>`;
+  }
+  o+=`<line x1="${X}" y1="${G}" x2="${X}" y2="${G-H}" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>`;
+  o+=`<text x="${X+6}" y="${G-H+4}" font-size="11" fill="#1f2a44">${h}cm</text>`;
+  $("scene").innerHTML=o;
+}
+function compass(s){
+  let o=`<circle cx="60" cy="60" r="50" fill="#f4f7fd" stroke="#c6d1e6" stroke-width="2"/>`;
+  [["北",60,18],["南",60,110],["東",106,64],["西",14,64]].forEach(([t,x,y])=>o+=`<text x="${x}" y="${y}" font-size="12" text-anchor="middle" fill="#6b7896" font-weight="bold">${t}</text>`);
+  if(s.alt>0){
+    const a=rad(s.az+180),L=Math.min(38,8+30/Math.tan(rad(Math.max(s.alt,3)))/3);
+    o+=`<line x1="60" y1="60" x2="${60+L*Math.sin(a)}" y2="${60-L*Math.cos(a)}" stroke="#1f2a44" stroke-width="7" stroke-linecap="round"/>`;
+    const sa=rad(s.az);o+=`<text x="${60+40*Math.sin(sa)}" y="${64-40*Math.cos(sa)}" font-size="14" text-anchor="middle">☀</text>`;
+  }
+  o+=`<circle cx="60" cy="60" r="4" fill="#8a5a2b"/>`;
+  $("compass").innerHTML=o;
+}
+function table(y,m,d,h){
+  const list=[...PLACES];if(here)list.unshift(here);
+  const cur=place();
+  let o=`<tr><th>場所</th><th>日の出</th><th>日の入り</th><th>昼の長さ</th><th>南中の高さ</th><th>南中の影</th></tr>`;
+  list.forEach(p=>{const D=day(p,y,m,d);o+=`<tr class="${p===cur?"me":""}"><td>${p.n}</td><td>${D.rise===null?"-":hm(D.rise)}</td><td>${D.set===null?"-":hm(D.set)}</td><td>${D.rise===null?"-":hm(D.len)}</td><td>${D.noonAlt.toFixed(1)}°</td><td>${lenTxt(h,D.noonAlt)}</td></tr>`});
+  $("cmp").innerHTML=o;
+  $("cmpNote").textContent=`${m}月${d}日・棒${h}cmのとき（時刻はその場所の時計）`;
+}
+function year(y,m,d){
+  const p1=place(),p2=PLACES[+$("place2").value],L=40,R=350,T=12,B=170;
+  const xs=dd=>L+(R-L)*(dd-1)/364,ys=mm=>B-(B-T)*(mm/60-8)/8;
+  let o="";
+  for(let hh=8;hh<=16;hh+=2)o+=`<line x1="${L}" x2="${R}" y1="${ys(hh*60)}" y2="${ys(hh*60)}" stroke="#e3e9f4"/><text x="${L-4}" y="${ys(hh*60)+4}" font-size="10" text-anchor="end" fill="#6b7896">${hh}時間</text>`;
+  for(let mo=1;mo<=12;mo++){const x=xs(doy(y,mo,1));o+=`<text x="${x+2}" y="${B+16}" font-size="10" fill="#6b7896">${mo}</text>`}
+  [[p2,"#3a6fd8"],[p1,"#ff8a00"]].forEach(([p,c])=>{
+    let pts=[];for(let k=1;k<=365;k+=4){const dt=new Date(Date.UTC(y,0,k));pts.push(xs(k).toFixed(1)+","+ys(Math.max(480,Math.min(960,day(p,y,dt.getUTCMonth()+1,dt.getUTCDate()).len))).toFixed(1))}
+    o+=`<polyline points="${pts.join(" ")}" fill="none" stroke="${c}" stroke-width="3"/>`;
+  });
+  const x=xs(doy(y,m,d));o+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${B}" stroke="#1f2a44" stroke-width="1.5"/>`;
+  $("year").innerHTML=o;$("lg1").textContent=p1.n;$("lg2").textContent=p2.n;
+}
+function getLog(){try{return JSON.parse(localStorage.getItem("kagebou"))||[]}catch(e){return[]}}
+function addLog(){
+  const p=place(),[y,m,d]=ymd(),tm=+$("t").value,h=+$("h").value||100,s=sunAt(p,y,m,d,tm);
+  const r=getLog();r.push([`${y}/${m}/${d}`,p.n,hm(tm),s.alt>0?s.alt.toFixed(1)+"°":"夜",h+"cm",lenTxt(h,s.alt),s.alt>0?dirName(s.az+180):"-"]);
+  localStorage.setItem("kagebou",JSON.stringify(r));renderLog();$("msg").textContent="追加しました";
+}
+const HEAD=["日付","場所","時刻","太陽の高さ","棒","影の長さ","影の向き"];
+function renderLog(){
+  const r=getLog();
+  $("log").innerHTML=r.length?`<tr>${HEAD.map(t=>`<th>${t}</th>`).join("")}</tr>`+r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join("")}</tr>`).join(""):`<tr><td class="mini">まだ記録がありません。②の「記録に追加」を押してね。</td></tr>`;
+}
+function copyLog(){
+  const t=[HEAD,...getLog()].map(x=>x.join("\t")).join("\n");
+  navigator.clipboard.writeText(t).then(()=>$("msg").textContent="コピーしました",()=>$("msg").textContent="コピーできませんでした");
+}
+init();
+</script>
+</body>
+</html>
