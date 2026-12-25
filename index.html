@@ -258,11 +258,11 @@ function scene(s,h){
   o+=`<rect width="360" height="${G}" fill="url(#sk)"/><rect y="${G}" width="360" height="35" fill="${night?"#3b4a3a":"#cfe8c2"}"/>`;
   if(night){o+=`<circle cx="290" cy="45" r="14" fill="#fff6c9"/><circle cx="297" cy="40" r="12" fill="#18213d"/>`;}
   else{
-    const a=rad(Math.min(s.alt,89)),R=95,cx=X,sx=Math.max(16,cx-R*Math.cos(a)),sy=G-R*Math.sin(a);
-    o+=`<path d="M ${X-R} ${G} A ${R} ${R} 0 0 1 ${X} ${G-R}" fill="none" stroke="#fff" stroke-dasharray="3 5"/>`;
-    o+=`<line x1="${sx}" y1="${sy}" x2="${X}" y2="${G-H}" stroke="#ffcf5a" stroke-width="1.5" stroke-dasharray="4 4"/>`;
-    o+=`<circle cx="${sx}" cy="${sy}" r="15" fill="var(--sun)"/><text x="${sx}" y="${sy+5}" font-size="14" text-anchor="middle">☀</text>`;
+    const a=rad(Math.min(s.alt,89)),R=95,cx=X,sx=Math.max(16,cx-R*Math.cos(a)),sy=G-H-R*Math.sin(a); // 太陽は棒の先から見た高さの向きに置く
     const L=H/Math.tan(a),Lp=Math.min(L,355-X),long=L>355-X;
+    o+=`<path d="M ${X-R} ${G-H} A ${R} ${R} 0 0 1 ${X} ${G-H-R}" fill="none" stroke="#fff" stroke-dasharray="3 5"/>`;
+    o+=`<line x1="${sx}" y1="${sy}" x2="${X+Lp}" y2="${G-H+Lp*Math.tan(a)}" stroke="#ffcf5a" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    o+=`<circle cx="${sx}" cy="${sy}" r="15" fill="var(--sun)"/><text x="${sx}" y="${sy+5}" font-size="14" text-anchor="middle">☀</text>`;
     o+=`<path d="M ${X} ${G} L ${X+Lp} ${G-6} Q ${X+Lp+10} ${G} ${X+Lp} ${G+6} Z" fill="#1f2a44" opacity=".85"/>`;
     o+=`<circle cx="${X+Lp-6}" cy="${G-1}" r="2.2" fill="#fff"/>`;
     o+=`<circle cx="${X+Lp-12}" cy="${G-1}" r="2.2" fill="#fff"/>`;
