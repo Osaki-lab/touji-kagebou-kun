@@ -20,7 +20,7 @@ label{font-size:.9rem;font-weight:bold}
 select,input[type=date],input[type=number]{font:inherit;padding:5px 8px;border:2px solid #c6d1e6;border-radius:10px;background:#fff}
 input[type=number]{width:80px}
 button{font:inherit;cursor:pointer}
-.pill{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:4px 12px}
+.pill{min-height:44px;border:2px solid var(--ink);background:#fff;border-radius:999px;padding:4px 12px}
 .pill.on{background:var(--ink);color:#fff}
 .go{background:var(--blue);color:#fff;border:0;border-radius:999px;padding:8px 18px;font-weight:bold;box-shadow:0 3px 0 #2a5bb0}
 input[type=range]{width:100%;accent-color:var(--sun)}
@@ -117,11 +117,11 @@ footer{text-align:center;font-size:.85rem;color:var(--soft);margin:18px 0 8px}
   </div>
   <p style="margin:10px 0 2px;font-weight:bold">予想してから動かそう</p>
   <ul>
-    <li>冬至の南中で、上越の影は那覇より長い？ 短い？</li>
+    <li>冬至の南中で、東京の影は那覇より長い？ 短い？</li>
     <li>嘉義（北回帰線）で、夏至の正午に影はどうなる？</li>
     <li>与那国島と南鳥島は同じ日本時間。日の出の時刻はどれくらいちがう？</li>
     <li>シドニーやトロムソの冬至は、日本とどうちがう？</li>
-        <li>チカラン（赤道の近く）では、影はどっち向き？ 6月と12月でくらべよう</li>
+        <li>ナイロビ（赤道の近く）では、影はどっち向き？ 6月と12月でくらべよう</li>
   </ul>
   <p class="mini">本物の影を測るなら：晴れた日の同じ時刻に、地面に1mの棒を立てて影の先に印をつける。アプリの数字と近いか、ずれるならなぜかを考えよう。</p>
 </section>
@@ -142,14 +142,14 @@ footer{text-align:center;font-size:.85rem;color:var(--soft);margin:18px 0 8px}
 
 <script>
 const PLACES=[
-  {n:"上越（新潟）",lat:37.15,lon:138.24,tz:9},
+  {n:"東京",lat:35.66,lon:139.74,tz:9},
   {n:"札幌",lat:43.06,lon:141.35,tz:9},
   {n:"那覇",lat:26.21,lon:127.68,tz:9},
   {n:"嘉義（台湾・北回帰線）",lat:23.48,lon:120.45,tz:8},
   {n:"与那国島（日本の西のはし）",lat:24.47,lon:123.00,tz:9},
   {n:"南鳥島（日本の東のはし）",lat:24.28,lon:153.98,tz:9},
   {n:"シンガポール",lat:1.35,lon:103.82,tz:8},
-  {n:"チカラン（インドネシア）",lat:-6.31,lon:107.15,tz:7},
+  {n:"ナイロビ（ケニア）",lat:-1.29,lon:36.82,tz:3},
   {n:"シドニー（オーストラリア）",lat:-33.87,lon:151.21,tz:10,dst:"au"},
   {n:"トロムソ（ノルウェー・北極圏）",lat:69.65,lon:18.96,tz:1,dst:"eu"},
 ];
@@ -225,7 +225,6 @@ function init(){
     },()=>{if(!quiet)alert("場所を取れませんでした（設定で位置情報の許可が必要です）")},{timeout:10000,maximumAge:3600000});
   };
   $("here").onclick=()=>locate(false);
-  locate(true);
   $("add").onclick=addLog;$("copy").onclick=copyLog;
   $("clear").onclick=()=>{if(confirm("記録をすべて消しますか？")){localStorage.removeItem("kagebou");renderLog()}};
   draw();renderLog();
@@ -242,12 +241,15 @@ function draw(){
   $("sDir").textContent=s.alt>0?dirName(s.az+180):"-";
   $("sDay").textContent=D.rise===null?(D.len?"白夜":"極夜"):dur(D.len);
   scene(s,h);compass(s);
+  // 正午の太陽が北にある場所では「北中」
+  const nm=Math.cos(rad(sunAt(p,y,m,d,D.noon).az))>0?"北中":"南中";
+  $("noon").textContent=nm+"（影がいちばん短い）";
   let msg;
   if(s.alt<=0)msg="🌙 太陽がしずんでいるので、かげぼうしくんはお休み中。";
   else{
     const r=1/Math.tan(rad(s.alt));
     msg=`かげぼうしくん：「ぼくは棒の ${r.toFixed(2)} 倍の長さだよ。`+(r>2?"冬の朝夕はのびのび〜」":r<0.5?"太陽が高くて、ちぢこまってる！」":"」");
-    msg+=` 南中は ${hm(D.noon)}、太陽の高さ ${D.noonAlt.toFixed(1)}°。`;
+    msg+=` ${nm}は ${hm(D.noon)}、太陽の高さ ${D.noonAlt.toFixed(1)}°。`;
   }
   $("say").textContent=msg;
   table(y,m,d,h);year(y,m,d);
@@ -288,7 +290,7 @@ function compass(s){
 function table(y,m,d,h){
   const list=[...PLACES];if(here)list.unshift(here);
   const cur=place();
-  let o=`<tr><th>場所</th><th>日の出</th><th>日の入り</th><th>昼の長さ</th><th>南中の高さ</th><th>南中の影</th></tr>`;
+  let o=`<tr><th>場所</th><th>日の出</th><th>日の入り</th><th>昼の長さ</th><th>南中・北中の高さ</th><th>南中・北中の影</th></tr>`;
   list.forEach(p=>{const D=day(p,y,m,d);o+=`<tr class="${p===cur?"me":""}"><td>${p.n.split("（")[0]}</td><td>${D.rise===null?"-":hm(D.rise)}</td><td>${D.set===null?"-":hm(D.set)}</td><td>${D.rise===null?(D.len?"白夜":"極夜"):hm(D.len)}</td><td>${D.noonAlt.toFixed(1)}°</td><td>${lenTxt(h,D.noonAlt)}</td></tr>`});
   $("cmp").innerHTML=o;
   $("cmpNote").textContent=`${m}月${d}日・棒${h}cmのとき（時刻はその場所の時計。夏時間も入れています）`;
